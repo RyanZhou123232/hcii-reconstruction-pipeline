@@ -53,8 +53,6 @@ deliver() {
     local run=$1 dest="$1/deliver/gvhmr"
     mkdir -p "$dest"
     (cd "$gv/upstream" && PYTHONPATH="$PWD:$code/pipeline" "$py" "$code/pipeline/export_gv.py" "$run" "$run") || return 1
-    (cd "$gv/upstream" && PYTHONPATH="$PWD" "$py" "$code/pipeline/export_gvhmr_camera.py" "$run" "$dest") || return 1
-    mv "$dest/$(basename "$run").npz" "$dest/model-camera.npz"
     cp "$run/gvhmr/clip/hmr4d_results.pt" "$dest/SMPL-X.pt"
     (cd "$code/pipeline" && "$py" export_native.py "$run" "$dest") || return 1
     printf '%s\n' '{"anchor":[0,0],"heading":[0,1]}' > "$run/scene_info.json"

@@ -7,8 +7,8 @@ Rocketbox tracks) and scene.json (frame count, fps, mesh dequantization, robot p
 Scenes use three.js conventions: metres, y up.
 - native scene: the model's own world, shifted so the first-frame pelvis sits above the origin and the floor is y = 0
 - avatar scene: the Rocketbox GLB's own frame (Blender z-up world exported with +Y up)
-The Scout Mini is placed once at the first frame from the model's first camera pose and the camera-to-base extrinsic,
-then follows the recorded wheel odometry (yaw-only, on the floor). This is the same rule the previous replay used.
+The Scout Mini follows the recorded wheel odometry, anchored once at frame 0 by matching the odometry camera pose
+(base_link -> ZED2 optical frame) to GVHMR's frame-0 camera (world_from_camera0 in gvhmr-world.npz).
 """
 import json
 import re
@@ -72,8 +72,7 @@ def main(run, out, method, cache=None):
     with np.load(run / "gvhmr-world.npz") as body:
         verts = body["verts"].astype(np.float32); faces = np.asarray(body["faces"])
         pelvis = body["joints"][:, 0].astype(float)
-    with np.load(run / "deliver/gvhmr/model-camera.npz") as cam:
-        T_world_cam = cam["T_world_cam"].astype(float)
+        world_from_camera0 = body["world_from_camera0"].astype(float)
     to_display = Z_UP_TO_Y_UP @ TO_Z_UP  # the GVHMR world is already y-up; this is the identity
     to_z_up = TO_Z_UP
     import torch
@@ -81,7 +80,7 @@ def main(run, out, method, cache=None):
     cam_rot0 = rotvec_to_matrix(pred["smpl_params_global"]["global_orient"][0]) @ \
         rotvec_to_matrix(pred["smpl_params_incam"]["global_orient"][0]).T
     native_up = np.array([0., 1., 0.])
-    assert len(verts) == count == len(T_world_cam) == len(odom["map_from_base"]), (len(verts), count)
+    assert len(verts) == count == len(odom["map_from_base"]), (len(verts), count)
 
     # --- native body, display frame
     v = verts @ to_display.T
@@ -96,11 +95,11 @@ def main(run, out, method, cache=None):
     np.rint((v - center) / scale).astype("<i2").tofile(out / "mesh.bin")
     small_faces.astype("<u2").tofile(out / "faces.bin")
 
-    # --- Scout Mini: model-world placement from the first camera, then wheel odometry
+    # --- Scout Mini: the recorded wheel-odometry path, anchored once in GVHMR's world. At frame 0 the odometry camera
+    # (map_from_camera, base_link -> ZED2 optical through tf_static) is made to coincide with GVHMR's frame-0 camera;
+    # after that the robot moves only by odometry.
     M_cam, M_base, B2F = odom["map_from_camera"], odom["map_from_base"], odom["base_to_footprint"]
-    if T_world_cam.shape[1:] == (3, 4):
-        T_world_cam = np.concatenate([T_world_cam, np.tile([[[0, 0, 0, 1]]], (len(T_world_cam), 1, 1))], 1)
-    P = T_world_cam[0] @ np.linalg.inv(M_cam[0])
+    P = world_from_camera0 @ np.linalg.inv(M_cam[0])
     foot = P @ M_base @ B2F                       # model world
     pos = foot[:, :3, 3] @ to_display.T - shift
     fwd = (foot[:, :3, :3] @ np.array([1., 0, 0])) @ to_display.T
