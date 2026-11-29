@@ -1,7 +1,7 @@
 """Stage 1: follow the target with GVHMR's own tracker, starting from a box drawn on the first frame.
 
 python track.py <clip.mp4> <first_box x1,y1,x2,y2> <preprocess_dir> <overlay.mp4> <report.json>
-Runs GVHMR's official Tracker (YOLOv8x + ByteTrack, conf 0.5) on the whole clip. The target's track id is the one whose
+Runs GVHMR's official Tracker (YOLOv8x, conf 0.5, ultralytics' default BoT-SORT association) on the whole clip. The target's track id is the one whose
 frame-0 detection overlaps the drawn box most (IoU >= 0.3); if nothing at frame 0 overlaps, the first frame within
 0.5 s that has an overlapping detection is used. From then on only that track id is followed; nothing else re-identifies
 the person. Frames where that id is missing are filled and the boxes smoothed exactly as Tracker.get_one_track does

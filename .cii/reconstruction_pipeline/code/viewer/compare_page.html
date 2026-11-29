@@ -1,0 +1,382 @@
+<meta charset="utf-8">
+<title>GVHMR B vs H1 vs H2′</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout: episode rail, a 2x2 grid (source video + GVHMR B, B+H1, B+H2′ in 3D), one shared transport bar. */
+:root {
+  --bg: #eef1f2; --panel: #ffffff; --ink: #172026; --muted: #5d6b73; --line: #d5dcdf;
+  --accent: #0f7c8c; --accent-ink: #ffffff; --gv: #c2611f; --fab: #2f6fb3; --robot: #0b93b0;
+  --stage: #dfe5e7; --stage-grid: #b9c4c8;
+  --sans: "IBM Plex Sans", "Noto Sans SC", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121a1e; --panel: #1a252b; --ink: #e5ecee; --muted: #93a3aa; --line: #2c3a41;
+  --accent: #4cc3d1; --accent-ink: #0d1518; --gv: #f08a48; --fab: #6aa7ea; --robot: #59d2ea;
+  --stage: #1f2c33; --stage-grid: #3a4c55; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121a1e; --panel: #1a252b; --ink: #e5ecee; --muted: #93a3aa; --line: #2c3a41;
+  --accent: #4cc3d1; --accent-ink: #0d1518; --gv: #f08a48; --fab: #6aa7ea; --robot: #59d2ea;
+  --stage: #1f2c33; --stage-grid: #3a4c55; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; }
+.wrap { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; padding-block: 16px 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+nav { display: flex; flex-direction: column; gap: 6px; }
+nav h1 { font-size: 15px; font-weight: 600; margin: 2px 0 10px; text-wrap: balance; }
+nav h1 small { display: block; font: 400 12px var(--mono); color: var(--muted); margin-top: 4px; }
+.ep { text-align: left; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px;
+  padding: 9px 10px; cursor: pointer; display: grid; gap: 2px; font: inherit; }
+.ep b { font: 500 12px var(--mono); }
+.ep span { color: var(--muted); font-size: 12.5px; }
+.ep[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.ep:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.head { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; }
+.head h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.head .run { font: 400 12px var(--mono); color: var(--muted); }
+.head p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-left: auto; }
+.seg button { border: 0; background: var(--panel); color: var(--ink); padding: 7px 12px; font: 500 12.5px var(--sans); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cell .sub { color: var(--muted); font: 400 11.5px var(--sans); letter-spacing: 0; }
+.cell { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.cell header { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); font: 500 12px var(--mono); letter-spacing: .02em; }
+.cell header .dot { width: 8px; height: 8px; border-radius: 50%; }
+.cell header .sp { flex: 1 }
+.cell header button { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 4px; font: 400 11.5px var(--sans); padding: 2px 7px; cursor: pointer; }
+.stage { position: relative; aspect-ratio: 4 / 3; background: var(--stage); max-width: 100%; }
+.stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; touch-action: none; }
+.stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.stage .msg { position: absolute; inset: auto 8px 8px 8px; font: 400 11.5px var(--mono); color: var(--muted); pointer-events: none; }
+.notes { padding: 12px; display: grid; gap: 10px; align-content: start; font-size: 13px; }
+.notes dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.notes dt { color: var(--muted); font-size: 12px; }
+.notes dd { margin: 0; font-variant-numeric: tabular-nums; }
+.notes .key { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--muted); }
+.notes .key i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+.transport { position: sticky; bottom: env(safe-area-inset-bottom, 0px); display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; flex-wrap: wrap; }
+.transport button, .transport select { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 5px; padding: 6px 11px; font: 500 12.5px var(--sans); cursor: pointer; }
+#play { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); min-width: 64px; }
+#scrub { flex: 1; min-width: 160px; accent-color: var(--accent); }
+#clock { font: 400 12px var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); min-width: 150px; text-align: right; }
+.label { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 10px; }
+.label h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.label .hint { margin: 0; color: var(--muted); font-size: 12.5px; max-width: 80ch; }
+.label .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.label .bar button { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 5px; padding: 4px 10px; font: 500 12px var(--sans); cursor: pointer; }
+.label table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.label th { text-align: left; font: 500 11.5px var(--mono); color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.label td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
+.label tr.on td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.label .go { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 4px; padding: 3px 9px; cursor: pointer; font: 500 12px var(--sans); }
+.label .opts { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+.label .opts button { border: 0; background: var(--panel); color: var(--ink); padding: 3px 8px; font: 400 12px var(--sans); cursor: pointer; }
+.label .opts button + button { border-left: 1px solid var(--line); }
+.label .opts button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.label input[type=text] { width: 100%; min-width: 120px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.label .wrapt { overflow-x: auto; }
+
+@media (max-width: 760px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  nav { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+  nav h1 { display: none; }
+  .ep { min-width: 150px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .seg { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto } }
+</style>
+
+<div class="wrap">
+  <nav id="eps" aria-label="片段">
+    <h1>GVHMR 对比<small>改进：B · H1 · H2′ ｜ 原生：B · GVHMR · FAB ｜ E12：B2 · B · FAB</small></h1>
+  </nav>
+  <main>
+    <div class="head">
+      <div>
+        <div class="run" id="run-id">—</div>
+        <h2 id="title">加载中</h2>
+        <p id="cue"></p>
+      </div>
+      <div class="seg" role="group" aria-label="对比组">
+        <button type="button" data-set="e9" aria-pressed="true">改进对比（H1 / H2′）</button>
+        <button type="button" data-set="native" aria-pressed="false">原生流程对比</button>
+      </div>
+      <div class="seg" role="group" aria-label="显示">
+        <button type="button" data-mode="native" aria-pressed="true">原生 SMPL-X</button>
+        <button type="button" data-mode="avatar" aria-pressed="false">Rocketbox</button>
+      </div>
+      <div class="seg" role="group" aria-label="3D 构图" style="margin-left:0">
+        <button type="button" data-frame="wide" aria-pressed="false">全景</button>
+        <button type="button" data-frame="follow" aria-pressed="true">跟随人物</button>
+        <button type="button" data-frame="top" aria-pressed="false">俯视</button>
+      </div>
+    </div>
+    <div class="grid">
+      <section class="cell"><header><span>原视频 · 模型输入（B）</span><span class="sp"></span></header>
+        <div class="stage"><video id="video" muted playsinline preload="auto" aria-label="原视频"></video></div></section>
+      <section class="cell"><header><span class="dot" style="background:var(--gv)"></span><span id="h-B">B · baseline</span><span class="sub" id="s-B">相机转动来自里程计</span><span class="sp"></span><button type="button" data-reset="v-B">重置视角</button></header>
+        <div class="stage" id="v-B"><div class="msg"></div></div></section>
+      <section class="cell"><header><span class="dot" style="background:#7a5bd6"></span><span id="h-H1">B + H1 · 镜头抖</span><span class="sub" id="s-H1">里程计 + 画面估计的高频抖动</span><span class="sp"></span><button type="button" data-reset="v-H1">重置视角</button></header>
+        <div class="stage" id="v-H1"><div class="msg"></div></div></section>
+      <section class="cell"><header><span class="dot" style="background:#2c9a6a"></span><span id="h-H2">B + H2′ · 人小</span><span class="sub" id="s-H2">框 &lt; 120 px 时平滑 2D 关键点</span><span class="sp"></span><button type="button" data-reset="v-H2">重置视角</button></header>
+        <div class="stage" id="v-H2"><div class="msg"></div></div></section>
+    </div>
+    <div class="transport">
+      <button type="button" id="play">播放</button>
+      <button type="button" id="prev" aria-label="上一帧">−1 帧</button>
+      <button type="button" id="next" aria-label="下一帧">+1 帧</button>
+      <input type="range" id="scrub" min="0" max="0" value="0" aria-label="时间轴">
+      <select id="speed" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select>
+      <span id="clock">0 / 0</span>
+    </div>
+    </main>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const state = { manifest: null, ep: null, mode: "native", set: "e9", frame: 0, frames: 1, fps: 30, playing: false, speed: 1, framing: "follow", loop: null };
+const cache = new Map();
+// Binary files are published as base64 text (<name>.b64.txt): artifacts serve text, media and images, not raw .bin/.glb.
+const b64 = text => { const s = atob(text.trim()); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out.buffer; };
+const fetchBuf = url => {
+  if (!cache.has(url)) cache.set(url, url.endsWith(".mp4")
+    ? fetch(url).then(r => { if (!r.ok) throw new Error(url + " " + r.status); return r.arrayBuffer(); })
+    : fetch(url + ".b64.txt").then(r => { if (!r.ok) throw new Error(url + " " + r.status); return r.text(); }).then(b64));
+  return cache.get(url);
+};
+const fetchJson = url => fetch(url).then(r => r.json());
+const loader = new GLTFLoader();
+const glb = url => { const key = "gltf:" + url; if (!cache.has(key)) cache.set(key, fetchBuf(url).then(buf => new Promise((ok, err) => loader.parse(buf, "", ok, err)))); return cache.get(key); };
+
+// ---------- one 3D view ----------
+function makeView(id, color) {
+  const host = document.getElementById(id), msg = host.querySelector(".msg");
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  host.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x8899a0, 2.2); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(3, 8, 4); scene.add(sun);
+  let grid = null;
+  const camera = new THREE.PerspectiveCamera(42, 4 / 3, 0.03, 300);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = false; controls.minDistance = 0.3; controls.maxDistance = 150;
+  const world = new THREE.Group(); scene.add(world);
+  const robotHolder = new THREE.Group(); world.add(robotHolder);
+  const mkLine = (c, o) => { const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: c, transparent: o < 1, opacity: o })); l.frustumCulled = false; world.add(l); return l; };
+  const robotFull = mkLine(0x0b93b0, 0.3), robotDone = mkLine(0x0b93b0, 1), personFull = mkLine(color, 0.3), personDone = mkLine(color, 1);
+  let content = null, robotPath = null, personPath = null, update = null, lastBounds = null;
+  let pending = false;
+  const draw = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; renderer.render(scene, camera); }); };
+  controls.addEventListener("change", draw);
+  function theme() {
+    scene.background = new THREE.Color(css("--stage"));
+    if (grid) world.remove(grid);
+    grid = new THREE.GridHelper(80, 160, new THREE.Color(css("--stage-grid")), new THREE.Color(css("--stage-grid")));
+    grid.material.transparent = true; grid.material.opacity = 0.55; world.add(grid);
+    robotFull.material.color.set(css("--robot")); robotDone.material.color.set(css("--robot"));
+    draw();
+  }
+  new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(); }).observe(host);
+  const setPath = (line, pts) => line.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pts.flatMap(p => [p[0], 0.015, p[1]])), 3));
+  function frameCamera(mode, frame) {
+    if (!robotPath) return;
+    const pts = [...robotPath, ...personPath];
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+    let cx, cz, r;
+    if (mode === "follow") { [cx, cz] = personPath[frame]; r = 2.2; }
+    else { cx = (Math.min(...xs) + Math.max(...xs)) / 2; cz = (Math.min(...zs) + Math.max(...zs)) / 2; r = Math.max(1.8, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + 0.5); }
+    controls.target.set(cx, mode === "top" ? 0 : 0.8, cz);
+    const dist = r / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.aspect < 1 ? 1.2 : 0.9);
+    const dir = mode === "top" ? new THREE.Vector3(0, 1, 0.001) : new THREE.Vector3(0.62, 0.55, 0.75);
+    camera.position.copy(controls.target).addScaledVector(dir.normalize(), dist);
+    controls.update(); draw();
+  }
+  return {
+    theme, draw, frameCamera, msg,
+    set(next) {   // next = { object, robot: [[x,z,yaw]...], person: [[x,z]...], apply(frame) }
+      if (content) world.remove(content);
+      content = next.object; world.add(content);
+      robotPath = next.robot.map(p => [p[0], p[1]]); personPath = next.person;
+      setPath(robotFull, robotPath); setPath(personFull, personPath); setPath(robotDone, robotPath); setPath(personDone, personPath);
+      update = f => {
+        next.apply(f);
+        const [x, z, yaw] = next.robot[f];
+        robotHolder.position.set(x, 0, z); robotHolder.rotation.set(0, yaw, 0);
+        robotDone.geometry.setDrawRange(0, f + 1); personDone.geometry.setDrawRange(0, f + 1);
+      };
+      msg.textContent = "";
+    },
+    setRobot(model) { robotHolder.clear(); robotHolder.add(model); },
+    show(f) { if (update) { update(f); if (state.framing === "follow") frameCamera("follow", f); draw(); } },
+    clear(text) { if (content) world.remove(content); content = null; update = null; robotPath = null; msg.textContent = text || ""; draw(); },
+  };
+}
+
+const views = { "v-B": makeView("v-B", 0xc2611f), "v-H1": makeView("v-H1", 0x7a5bd6), "v-H2": makeView("v-H2", 0x2c9a6a) };
+const allViews = () => Object.values(views);
+const applyTheme = () => allViews().forEach(v => v.theme());
+applyTheme();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+// ---------- content builders ----------
+async function nativeBody(base, method, color) {
+  const [scene, meshBuf, faceBuf] = await Promise.all([fetchJson(base + "scene.json"), fetchBuf(base + "mesh.bin"), fetchBuf(`data/faces_${method}.bin`)]);
+  const n = scene.mesh.vertices, q = new Int16Array(meshBuf), [ox, oy, oz] = scene.mesh.origin, s = scene.mesh.scale;
+  const pos = new Float32Array(n * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(new THREE.BufferAttribute(new Uint16Array(faceBuf), 1));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.0 }));
+  mesh.frustumCulled = false;
+  const person = [];
+  for (let f = 0; f < scene.frames; f++) {  // pelvis trail: mean of the body's vertices on the floor plane
+    let sx = 0, sz = 0; const o = f * n * 3;
+    for (let i = 0; i < n; i++) { sx += q[o + i * 3]; sz += q[o + i * 3 + 2]; }
+    person.push([ox + sx / n * s, oz + sz / n * s]);
+  }
+  return { scene, object: mesh, robot: scene.native_robot, person, apply(f) {
+    const o = f * n * 3;
+    for (let i = 0; i < n * 3; i += 3) { pos[i] = ox + q[o + i] * s; pos[i + 1] = oy + q[o + i + 1] * s; pos[i + 2] = oz + q[o + i + 2] * s; }
+    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+  } };
+}
+
+async function avatar(base) {
+  const [scene, animBuf, gltf] = await Promise.all([fetchJson(base + "scene.json"), fetchBuf(base + "anim.bin"), glb("data/Female_Adult_02.glb")]);
+  const root = cloneSkinned(gltf.scene);
+  root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (o.material) o.material.side = THREE.DoubleSide; } });
+  const f32 = new Float32Array(animBuf), T = scene.anim.times, values = f32.subarray(T);
+  const tracks = [];
+  for (const t of scene.anim.tracks) {
+    const obj = root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(t.node));
+    if (!obj) continue;
+    const width = t.path === "rotation" ? 4 : 3;
+    const prop = t.path === "rotation" ? obj.quaternion : t.path === "translation" ? obj.position : obj.scale;
+    tracks.push({ prop, width, keys: t.keys, data: values.subarray(t.offset, t.offset + t.keys * width) });
+  }
+  const pelvis = root.getObjectByName("Bip01_Pelvis");
+  const tmp = new THREE.Vector3(), person = [];
+  const apply = f => { for (const t of tracks) { const k = t.keys === T ? Math.min(f, T - 1) : 0; t.prop.fromArray(t.data, k * t.width); } };
+  for (let f = 0; f < scene.frames; f++) { apply(f); root.updateMatrixWorld(true); pelvis.getWorldPosition(tmp); person.push([tmp.x, tmp.z]); }
+  return { scene, object: root, robot: scene.avatar_robot, person, apply };
+}
+
+// ---------- episode loading ----------
+let robotModel = null;
+async function loadRobot() {
+  try { const g = await glb("data/Scout-Mini.glb"); robotModel = g.scene; }
+  catch { robotModel = new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.3, 0.58), new THREE.MeshStandardMaterial({ color: 0x3a6fd8 })); robotModel.position.y = 0.15; }
+  for (const v of allViews()) v.setRobot(robotModel.clone(true));
+}
+
+let token = 0;
+// panels: [view id, data folder, method, title, subtitle]; an episode may override them in the manifest ("panels")
+const GMU_PANELS = [["v-B", "B", "gvhmr", "B · baseline", "相机转动来自里程计"],
+  ["v-H1", "H1", "gvhmr", "B + H1 · 镜头抖", "里程计 + 画面估计的高频抖动"],
+  ["v-H2", "H2", "gvhmr", "B + H2′ · 人小", "框 < 120 px 时平滑 2D 关键点"]];
+const NATIVE_PANELS = [["v-B", "B", "gvhmr", "B · 我们的 GVHMR", "标定焦距 + 里程计相机（NUS：SimpleVO，617 px）"],
+  ["v-H1", "NG", "gvhmr", "原生 GVHMR", "官方流程，只改选哪个人；焦距和相机都自己估"],
+  ["v-H2", "NF", "fab", "原生 FAB", "官方 subject_boxes 认人；焦距和相机自己估；锁脚开"]];
+const COLORS = { "v-B": 0xc2611f, "v-H1": 0x7a5bd6, "v-H2": 0x2c9a6a };
+async function load() {
+  const my = ++token;
+  state.playing = false; playBtn.textContent = "播放";
+  const ep = state.manifest.episodes.find(e => e.id === state.ep);
+  document.querySelectorAll(".ep").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ep === ep.id)));
+  document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
+  document.getElementById("run-id").textContent = `${ep.id} · ${state.mode === "native" ? "原生 SMPL-X" : "Rocketbox"}`;
+  document.getElementById("title").textContent = ep.target;
+  document.getElementById("cue").textContent = ep.cue;
+  for (const v of allViews()) v.clear("加载中…");
+  if (video.dataset.blob) URL.revokeObjectURL(video.dataset.blob);
+  fetchBuf(`data/${ep.id}/B/video.mp4`).then(buf => {   // blob URL: the viewer's frame only plays media it holds itself
+    if (my !== token) return;
+    const url = URL.createObjectURL(new Blob([buf], { type: "video/mp4" }));
+    video.dataset.blob = url; video.src = url; video.load();
+  }).catch(() => {});
+  let frames = 0, info = null;
+  // E12 coverage clips carry fixed panels (B2 / B / FAB) and have no native-pipeline runs, so the set toggle does not apply
+  const panels = ep.fixed ? ep.panels : state.set === "native" ? NATIVE_PANELS : (ep.panels || GMU_PANELS);
+  document.querySelectorAll("[data-set]").forEach(b => { b.disabled = !!ep.fixed; b.style.opacity = ep.fixed ? 0.45 : ""; });
+  document.querySelectorAll("[data-set]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === state.set)));
+  for (const [id, , , title, sub] of panels) { const k = id.slice(2); document.getElementById("h-" + k).textContent = title; document.getElementById("s-" + k).textContent = sub; }
+  await Promise.all(panels.map(async ([id, v, method]) => {
+    const base = `data/${ep.id}/${v}/${method}/`;
+    try { const c = await (state.mode === "native" ? nativeBody(base, method, COLORS[id]) : avatar(base)); if (my !== token) return;
+          views[id].set(c); frames = Math.max(frames, c.scene.frames); info = info || c.scene; }
+    catch (e) { views[id].clear("加载失败：" + e.message); }
+  }));
+  if (my !== token) return;
+  state.frames = Math.max(1, frames); state.fps = info ? info.fps : 30; state.frame = 0;
+  scrub.max = String(state.frames - 1);
+  for (const v of allViews()) v.frameCamera(state.framing, 0);
+  show(0);
+}
+
+// ---------- transport ----------
+const video = document.getElementById("video"), scrub = document.getElementById("scrub"), playBtn = document.getElementById("play"), clock = document.getElementById("clock");
+function show(f, fromVideo) {
+  state.frame = Math.max(0, Math.min(state.frames - 1, f));
+  for (const v of allViews()) v.show(state.frame);
+  scrub.value = String(state.frame);
+  clock.textContent = `${(state.frame / state.fps).toFixed(2)} s · ${state.frame + 1} / ${state.frames}`;
+  if (!fromVideo && video.readyState >= 1) { const t = (state.frame + 0.5) / state.fps; if (Math.abs(video.currentTime - t) > 0.02) video.currentTime = t; }
+}
+let last = 0, acc = 0;
+function tick(now) {
+  if (state.playing) {
+    acc += (now - last) / 1000 * state.speed * state.fps; last = now;
+    if (acc >= 1) { const step = Math.floor(acc); acc -= step; let f = state.frame + step; if (state.loop && (f > state.loop.b || f < state.loop.a)) f = state.loop.a; if (f >= state.frames) f = 0; show(f); }
+    requestAnimationFrame(tick);
+  }
+}
+playBtn.addEventListener("click", () => {
+  state.playing = !state.playing; playBtn.textContent = state.playing ? "暂停" : "播放";
+  if (state.playing) { last = performance.now(); acc = 0; requestAnimationFrame(tick); }
+});
+document.getElementById("prev").addEventListener("click", () => show(state.frame - 1));
+document.getElementById("next").addEventListener("click", () => show(state.frame + 1));
+scrub.addEventListener("input", () => show(Number(scrub.value)));
+document.getElementById("speed").addEventListener("change", e => { state.speed = Number(e.target.value); });
+document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { state.mode = b.dataset.mode; load(); }));
+document.querySelectorAll("[data-set]").forEach(b => b.addEventListener("click", () => { state.set = b.dataset.set; load(); }));
+document.querySelectorAll("[data-frame]").forEach(b => b.addEventListener("click", () => {
+  state.framing = b.dataset.frame;
+  document.querySelectorAll("[data-frame]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  for (const v of allViews()) v.frameCamera(state.framing, state.frame);
+}));
+document.querySelectorAll("[data-reset]").forEach(b => b.addEventListener("click", () => views[b.dataset.reset].frameCamera(state.framing, state.frame)));
+
+// ---------- start ----------
+(async () => {
+  state.manifest = await fetchJson("data/manifest.json");
+  const nav = document.getElementById("eps");
+  for (const ep of state.manifest.episodes) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "ep"; b.dataset.ep = ep.id; b.setAttribute("aria-pressed", "false");
+    if (ep.group) { const h = document.createElement("div"); h.textContent = ep.group; h.style.cssText = "font:500 11.5px var(--mono);color:var(--muted);margin:10px 0 2px"; nav.append(h); }
+    b.innerHTML = `<b>${ep.id}</b><span>${ep.target}</span>`;
+    b.addEventListener("click", () => { state.ep = ep.id; load(); });
+    nav.append(b);
+  }
+  const fromHash = location.hash.slice(1);
+  state.ep = state.manifest.episodes.some(e => e.id === fromHash) ? fromHash : state.manifest.episodes[0].id;
+  await loadRobot();
+  load();
+})();
+</script>

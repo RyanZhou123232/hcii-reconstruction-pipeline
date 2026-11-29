@@ -9,7 +9,7 @@ Reconstruct a chosen person in an ACME GMU robot episode as a Rocketbox avatar, 
   - the raw ZED2 RGB clip (640×360), cut from the bag with nothing else changed: no resampling, no stray-frame repair;
   - the calibrated focal length (fx 261.73 px, `calib/gmu/gmu_zed2_rgb_camera_info.txt`), passed as `--f_mm 15.4215`;
   - the robot's wheel odometry as GVHMR's camera rotation, in place of SimpleVO. We interpolate `/odom` to each frame's timestamp and convert base_link to the ZED2 left optical frame through `calib/gmu/gmu_tf_static.txt` (`pipeline/extract_clip.py`, `pipeline/camera_input.py`);
-  - the target person, given as one box on the clip's first frame. GVHMR's own tracker (YOLOv8x + ByteTrack) follows that track id from there (`pipeline/track.py`); gaps are filled and smoothed exactly as GVHMR's `get_one_track` does.
+  - the target person, given as one box on the clip's first frame. GVHMR's own tracker (YOLOv8x + ultralytics' default BoT-SORT) follows that track id from there (`pipeline/track.py`); gaps are filled and smoothed exactly as GVHMR's `get_one_track` does.
 - **Outputs (per episode):** GVHMR's SMPL-X result, the native mesh sequence, the Rocketbox `Female_Adult_02` animation (GLB, arm-only rest alignment, Howard's `blender_scene.py`), the Scout Mini placed from the first camera pose and moved by odometry, and the person and robot trajectories (`view/scene.json`: `native_person`, `native_robot`, `avatar_robot`).
 
 ## Run

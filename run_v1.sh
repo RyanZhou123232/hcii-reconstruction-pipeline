@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GVHMR V1 (original + Rocketbox avatar) on GMU episodes.
 #   bash run_v1.sh <stage> <test_dir> <ep>...
-#     stage  extract | track | reconstruct | all
+#     stage  extract | track | track_given | reconstruct | all
 #   <test_dir>/episodes.json   [{"ep", "run", "first", "last"} or {"ep", "run", "start_s", "end_s"}]
 #   <test_dir>/first_boxes.json {"<ep>": [x1, y1, x2, y2], ...}  target box on the clip's frame 0 (640x360 pixels)
 # Paths (override with environment variables):
@@ -11,6 +11,8 @@
 # Runs go to <test_dir>/runs/<ep>/; each finished stage leaves <stage>.done and is skipped on rerun.
 #   extract      bag -> processed/<ep>/{clip.mp4, first_frame.jpg, metadata.json, robot-odometry.json}
 #   track        GVHMR's tracker from the first-frame box -> runs/<ep>/gvhmr/clip/preprocess/bbx.pt + track_overlay.mp4
+#   track_given  instead of track: use a track chosen beforehand, <test_dir>/tracks/<ep>.npz (frame, box), e.g. the
+#                whole-video track checked on the selection page; same fill and smoothing as GVHMR's tracker
 #   reconstruct  GVHMR (calibrated focal, odometry camera rotation instead of SimpleVO) -> native mesh, Rocketbox GLB,
 #                robot and trajectories (runs/<ep>/deliver/, runs/<ep>/view/)
 set -uo pipefail
@@ -41,6 +43,15 @@ track() {
     cd "$gv/upstream" && PYTHONPATH="$PWD" "$py" "$code/pipeline/track.py" "$run/input/clip.mp4" "$box" \
         "$run/gvhmr/clip/preprocess" "$run/track_overlay.mp4" "$run/track.json" || return 1
     grep -q '"status": "ok"' "$run/track.json"
+}
+
+track_given() {
+    local ep=$1 run=$2 box
+    box=$(python3 -c "import json,sys; print(','.join(map(str, json.load(open(sys.argv[1]))[sys.argv[2]])))" "$T/first_boxes.json" "$ep") || return 1
+    "$py" "$code/pipeline/camera_input.py" "$data/processed/$ep" "$run" || return 1
+    rm -rf "$run/gvhmr"
+    cd "$gv/upstream" && PYTHONPATH="$PWD" "$py" "$code/pipeline/given_track.py" "$run/input/clip.mp4" "$T/tracks/$ep.npz" "$box" \
+        "$run/gvhmr/clip/preprocess" "$run/track_overlay.mp4" "$run/track.json"
 }
 
 gvhmr() {
@@ -77,6 +88,7 @@ for ep in "${eps[@]}"; do
     run="$T/runs/$ep"; mkdir -p "$run"
     if [[ $step == extract || $step == all ]]; then stage "$run" extract extract "$ep" || { status=1; continue; }; fi
     if [[ $step == track || $step == all ]]; then stage "$run" track track "$ep" "$run" || { status=1; continue; }; fi
+    if [[ $step == track_given ]]; then stage "$run" track_given track_given "$ep" "$run" || { status=1; continue; }; fi
     if [[ $step == reconstruct || $step == all ]]; then
         stage "$run" gvhmr gvhmr "$run" && stage "$run" deliver_gvhmr deliver "$run" && stage "$run" view view "$run" || status=1
     fi

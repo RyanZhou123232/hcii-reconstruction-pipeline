@@ -1,0 +1,81 @@
+  • zed2_camera_center -> zed2_baro_link 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_camera_link -> zed2_camera_center 
+    Translation: [0.000, 0.000, 0.015] 
+    Rotation (Quat): [0.000, 0.025, 0.000, 1.000] 
+  • zed2_camera_center -> zed2_left_camera_frame 
+    Translation: [-0.010, 0.060, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_left_camera_frame -> zed2_left_camera_optical_frame 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.500, -0.500, 0.500, -0.500] 
+  • zed2_camera_center -> zed2_mag_link 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_camera_center -> zed2_right_camera_frame 
+    Translation: [-0.010, -0.060, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_right_camera_frame -> zed2_right_camera_optical_frame 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.500, -0.500, 0.500, -0.500] 
+  • zed2_left_camera_frame -> zed2_temp_left_link 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_right_camera_frame -> zed2_temp_right_link 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • sensor_to_cams_link -> 360_link 
+    Translation: [0.000, 0.000, 0.350] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • base_link -> base_footprint 
+    Translation: [0.000, 0.000, -0.178] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • sensor_link -> imu 
+    Translation: [-0.075, 0.000, 0.120] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • base_link -> inertial_link 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • base_link -> sensor_link 
+    Translation: [0.010, 0.000, 0.070] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • sensor_link -> sensor_to_cams_link 
+    Translation: [-0.160, 0.000, 0.250] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • sensor_link -> velodyne 
+    Translation: [0.080, 0.000, 0.180] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_camera_center -> zed2_baro_link 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_camera_link -> zed2_camera_center 
+    Translation: [0.000, 0.000, 0.015] 
+    Rotation (Quat): [0.000, 0.025, 0.000, 1.000] 
+  • sensor_to_cams_link -> zed2_camera_link 
+    Translation: [0.055, 0.000, 0.160] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_camera_center -> zed2_left_camera_frame 
+    Translation: [-0.010, 0.060, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_left_camera_frame -> zed2_left_camera_optical_frame 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.500, -0.500, 0.500, -0.500] 
+  • zed2_camera_center -> zed2_mag_link 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_camera_center -> zed2_right_camera_frame 
+    Translation: [-0.010, -0.060, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_right_camera_frame -> zed2_right_camera_optical_frame 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.500, -0.500, 0.500, -0.500] 
+  • zed2_left_camera_frame -> zed2_temp_left_link 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • zed2_right_camera_frame -> zed2_temp_right_link 
+    Translation: [0.000, 0.000, 0.000] 
+    Rotation (Quat): [0.000, 0.000, 0.000, 1.000] 
+  • ds4 -> ds4_imu 
+    Translation: [0.000, 0.050, -0.010] 
+    Rotation (Quat): [0.500, -0.500, -0.500, 0.500] 

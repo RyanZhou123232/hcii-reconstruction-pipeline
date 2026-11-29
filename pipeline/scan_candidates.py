@@ -1,15 +1,17 @@
 """Find candidate episodes in GMU bags: people the tracker follows for a few seconds.
 
 python scan_candidates.py <raw_dir> <out_dir> <yolo_weights> <run>...
-For each <raw_dir>/<run>_filtered.zip: runs YOLOv8x + ByteTrack (the same detector and tracker settings as GVHMR's
-Tracker: person class, conf 0.5) over the whole ZED2 RGB video and keeps every track seen for >= 3 s. Each candidate's
+For each <raw_dir>/<run>_filtered.zip: runs YOLOv8x + ByteTrack (GVHMR's detector settings: person class, conf 0.5;
+note GVHMR's own Tracker associates with ultralytics' default BoT-SORT instead) over the whole ZED2 RGB video and keeps every track seen for >= 3 s. Each candidate's
 window is the track's span, capped at 10 s around the frame where the person looks largest. Writes
 <out_dir>/<run>.json with per-candidate descriptors (box height median / max, people in view, how much the box grows or
 shrinks, horizontal travel, track coverage) and the target's box on the window's first frame, plus a small preview
-video <out_dir>/previews/<cand>.mp4 (target red, other people grey).
+video <out_dir>/previews/<cand>.mp4 (target red, other people grey; skipped with NO_PREVIEWS=1) and the track itself
+<out_dir>/tracks/<cand>.npz (frame index within the window, box xyxy).
 Descriptors only help sort candidates; actions are labelled by eye.
 """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -81,6 +83,15 @@ def scan(raw, out, weights, run):
                           touches_border=bool(((bx[:, 1] < 2) | (bx[:, 3] > 358) | (bx[:, 0] < 2) | (bx[:, 2] > 638)).mean() > 0.2),
                           first_box=[float(v) for v in hist[a][i]]))
     (out / f"{run}.json").write_text(json.dumps(dict(run=run, frames=T, candidates=cands)) + "\n")
+    tracks = out / "tracks"  # each candidate's own track over its window: frame index (relative to first), box xyxy
+    tracks.mkdir(exist_ok=True)
+    for c in cands:
+        fr = [t for t in range(c["first"], c["last"] + 1) if c["track_id"] in hist[t]]
+        np.savez(tracks / f"{c['id']}.npz", frame=np.array(fr) - c["first"], box=np.array([hist[t][c["track_id"]] for t in fr], np.float32),
+                 first=c["first"], last=c["last"])
+    if os.environ.get("NO_PREVIEWS"):
+        print(run, T, "frames,", len(cands), "candidates", flush=True)
+        return
     prev = out / "previews"
     prev.mkdir(exist_ok=True)
     cap = cv2.VideoCapture(str(avi))
