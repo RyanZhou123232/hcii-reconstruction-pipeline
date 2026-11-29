@@ -221,7 +221,12 @@ function makeView(id, color) {
       msg.textContent = "";
     },
     setRobot(model) { robotHolder.clear(); robotHolder.add(model); },
-    show(f) { if (update) { update(f); if (state.framing === "follow") frameCamera("follow", f); draw(); } },
+    // Follow mode only slides the camera along with the person; the viewer's own orbit angle and zoom are kept.
+    // Only the framing buttons and "重置视角" re-frame the camera.
+    show(f) { if (update) { update(f); if (state.framing === "follow" && personPath && personPath[f]) {
+      const dx = personPath[f][0] - controls.target.x, dz = personPath[f][1] - controls.target.z;
+      controls.target.x += dx; controls.target.z += dz; camera.position.x += dx; camera.position.z += dz; controls.update(); }
+      draw(); } },
     clear(text) { if (content) world.remove(content); content = null; update = null; robotPath = null; msg.textContent = text || ""; draw(); },
   };
 }
