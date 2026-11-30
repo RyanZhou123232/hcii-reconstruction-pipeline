@@ -13,10 +13,11 @@
 #   track        GVHMR's tracker from the first-frame box -> runs/<ep>/gvhmr/clip/preprocess/bbx.pt + track_overlay.mp4
 #   track_given  instead of track: use a track chosen beforehand, <test_dir>/tracks/<ep>.npz (frame, box), e.g. the
 #                whole-video track checked on the selection page; same fill and smoothing as GVHMR's tracker
-#   level        (T003) after GVHMR: turn its world to the true up, LEVEL_MODE=gravity (robot) or floor (fitted floor);
-#                pipeline/level_world.py. Run between the gvhmr stage and reconstruct's deliver.
-#   reconstruct  GVHMR (calibrated focal, odometry camera rotation instead of SimpleVO) -> native mesh, Rocketbox GLB,
-#                robot and trajectories (runs/<ep>/deliver/, runs/<ep>/view/)
+#   level        (T003) after GVHMR only: turn its world to the true up, LEVEL_MODE=gravity (robot) or floor (fitted floor);
+#                pipeline/level_world.py
+#   reconstruct  GVHMR (calibrated focal, odometry camera rotation instead of SimpleVO), then level the world by the fitted
+#                floor (T003 F2, on by default; LEVEL_MODE=none skips it), then native mesh, Rocketbox GLB (grounded by its
+#                mesh sole, T002), robot and trajectories (runs/<ep>/deliver/, runs/<ep>/view/)
 set -uo pipefail
 step=$1; T=$(cd "$2" && pwd); shift 2; eps=("$@")
 code=$(cd "$(dirname "$0")" && pwd)
@@ -95,7 +96,9 @@ for ep in "${eps[@]}"; do
     if [[ $step == track_given ]]; then stage "$run" track_given track_given "$ep" "$run" || { status=1; continue; }; fi
     if [[ $step == level ]]; then stage "$run" gvhmr gvhmr "$run" && stage "$run" "level_$LEVEL_MODE" level "$run" || status=1; fi
     if [[ $step == reconstruct || $step == all ]]; then
-        stage "$run" gvhmr gvhmr "$run" && stage "$run" deliver_gvhmr deliver "$run" && stage "$run" view view "$run" || status=1
+        lv=${LEVEL_MODE:-floor}
+        stage "$run" gvhmr gvhmr "$run" && { [[ $lv == none ]] || LEVEL_MODE=$lv stage "$run" "level_$lv" level "$run"; } \
+            && stage "$run" deliver_gvhmr deliver "$run" && stage "$run" view view "$run" || status=1
     fi
 done
 echo "$(date -Is) $step DONE status=$status"
