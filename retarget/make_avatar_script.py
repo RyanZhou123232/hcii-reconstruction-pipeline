@@ -22,8 +22,14 @@ after = r'''
         sc.frame_set(fr(T[k]))
         sample_pelvis = np.asarray(arm.matrix_world @ arm.pose.bones[MAP[0]].head)
         assert np.allclose(sample_pelvis, P[k], atol=2e-4), (k, sample_pelvis, P[k])
-        soles.append(min((arm.matrix_world @ arm.pose.bones[MAP[j]].tail).z for j in (10, 11)))
-    floor_offset = 0.018 - float(np.percentile(soles, 10))
+        # T002: the lowest point of the skinned mesh (the sole), not the toe bone's tail. Rocketbox FBX toe tails point
+        # up and sit 17.4 cm above the sole in Female_Adult_02's bind pose, which sank every avatar by ~15 cm.
+        dg = bpy.context.evaluated_depsgraph_get(); low = []
+        for o in [o for o in bpy.data.objects if o.type == "MESH" and o.find_armature() == arm]:
+            e = o.evaluated_get(dg); m = e.to_mesh()
+            low.append(min((e.matrix_world @ v.co).z for v in m.vertices)); e.to_mesh_clear()
+        soles.append(min(low))
+    floor_offset = 0.0 - float(np.percentile(soles, 10))
     for k in range(len(T)):
         sc.frame_set(fr(T[k]))
         arm.location.z += floor_offset
