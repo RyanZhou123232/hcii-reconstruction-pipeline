@@ -3,7 +3,9 @@
 python fab_assist.py <run_dir> kp     T007, before GVHMR's network: GVHMR's 2D input (gvhmr/clip/preprocess/vitpose.pt,
                                       COCO-17 x, y, conf) becomes FAB's keypoints, with FAB's P(visible) as the confidence,
                                       so occluded and out-of-crop joints fall below 0.5 and GVHMR's "missing" token takes
-                                      them. ViTPose is kept as vitpose_orig.pt; frames FAB missed keep ViTPose. The caller
+                                      them. Keypoints FAB places outside the 640x360 frame (an out-of-shot head, feet below
+                                      the frame; FAB still says ~0.5 visible there) are marked missing too. ViTPose is kept
+                                      as vitpose_orig.pt; frames FAB missed keep ViTPose. The caller
                                       reruns GVHMR on the cached preprocess (image features unchanged).
 python fab_assist.py <run_dir> fuse   T008, after GVHMR, before world leveling: on frames where fewer than FUSE_MIN_VISIBLE
                                       (0.6) of FAB's 17 keypoints are visible (P > 0.5), the body pose comes from FAB's SMPL
@@ -35,6 +37,9 @@ def kp(run):
     ok = torch.from_numpy(f["ok"][:len(vp)])
     vp[ok, :, :2] = torch.from_numpy(f["kp17"][:len(vp)][f["ok"][:len(vp)]]).to(vp.dtype)
     vp[ok, :, 2] = torch.from_numpy(f["vis17"][:len(vp), :, 0][f["ok"][:len(vp)]]).to(vp.dtype)
+    W, H = 640, 360
+    out = (vp[..., 0] < 0) | (vp[..., 0] > W - 1) | (vp[..., 1] < 0) | (vp[..., 1] > H - 1)
+    vp[..., 2][ok[:, None] & out] = 0.0
     torch.save(vp, pre / "vitpose.pt")
     low = (vp[ok, :, 2] <= 0.5).float().mean().item()
     return dict(variant="kp", frames_from_fab=int(ok.sum()), of=len(vp), share_marked_missing=round(low, 3))
