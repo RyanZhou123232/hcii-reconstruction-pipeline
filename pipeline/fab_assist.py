@@ -8,7 +8,7 @@ python fab_assist.py <run_dir> kp     T007, before GVHMR's network: GVHMR's 2D i
                                       as vitpose_orig.pt; frames FAB missed keep ViTPose. The caller
                                       reruns GVHMR on the cached preprocess (image features unchanged).
 python fab_assist.py <run_dir> fuse   T008, after GVHMR, before world leveling: on frames where fewer than FUSE_MIN_VISIBLE
-                                      (0.6) of FAB's 17 keypoints are visible (P > 0.5), the body pose comes from FAB's SMPL
+                                      (0.6) of FAB's 17 keypoints are visible (P > 0.5 and inside the frame), the body pose comes from FAB's SMPL
                                       fit (joints 1-21 map one to one onto SMPL-X's body_pose) and the root orientation from
                                       FAB's camera-frame orientation carried into GVHMR's world with GVHMR's own camera for
                                       that frame. GVHMR keeps the trajectory, betas and every other frame; 5-frame blends at
@@ -59,7 +59,9 @@ def fuse(run):
     T = len(g["transl"])
     f = np.load(run / "fab_frames.npz")
     min_vis = float(os.environ.get("FUSE_MIN_VISIBLE", "0.6"))
-    use = f["ok"][:T] & ((f["vis17"][:T, :, 0] > 0.5).mean(1) < min_vis)
+    kp = f["kp17"][:T]   # visible = P(visible) > 0.5 and inside the frame (FAB gives ~0.5 to an out-of-shot head; see kp)
+    inside = (kp[..., 0] >= 0) & (kp[..., 0] <= 639) & (kp[..., 1] >= 0) & (kp[..., 1] <= 359)
+    use = f["ok"][:T] & (((f["vis17"][:T, :, 0] > 0.5) & inside).mean(1) < min_vis)
     if not use.any():
         torch.save(pred, clip / "hmr4d_results.pt")
         return dict(variant="fuse", fused_frames=0)
