@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GVHMR V1 (original + Rocketbox avatar) on GMU episodes.
 #   bash run_v1.sh <stage> <test_dir> <ep>...
-#     stage  extract | track | track_given | level | reconstruct | all
+#     stage  extract | track | track_given | level | resist | reconstruct | all
 #   <test_dir>/episodes.json   [{"ep", "run", "first", "last"} or {"ep", "run", "start_s", "end_s"}]
 #   <test_dir>/first_boxes.json {"<ep>": [x1, y1, x2, y2], ...}  target box on the clip's frame 0 (640x360 pixels)
 # Paths (override with environment variables):
@@ -15,6 +15,9 @@
 #                whole-video track checked on the selection page; same fill and smoothing as GVHMR's tracker
 #   level        (T003) after GVHMR only: turn its world to the true up, LEVEL_MODE=gravity (robot) or floor (fitted floor);
 #                pipeline/level_world.py
+#   resist       (T004/T005, H-B) RESIST_MODE=b1|b2, on a run whose GVHMR has run: visibility.py finds hidden keypoints and
+#                absent frames (needs <test_dir>/tracks/<ep>.npz); b1 zeroes hidden keypoints' confidence and reruns GVHMR,
+#                b2 holds the last trusted pose while the person is absent. Then run reconstruct as usual.
 #   reconstruct  GVHMR (calibrated focal, odometry camera rotation instead of SimpleVO), then level the world by the fitted
 #                floor (T003 F2, on by default; LEVEL_MODE=none skips it), then native mesh, Rocketbox GLB (grounded by its
 #                mesh sole, T002), robot and trajectories (runs/<ep>/deliver/, runs/<ep>/view/)
@@ -86,6 +89,17 @@ PY
 
 level() { cd "$gv/upstream" && PYTHONPATH="$PWD" "$py" "$code/pipeline/level_world.py" "$1" "${LEVEL_MODE:?set LEVEL_MODE=gravity|floor}"; }
 
+resist() {
+    local run=$1 m=${RESIST_MODE:?set RESIST_MODE=b1|b2}
+    (cd "$gv/upstream" && PYTHONPATH="$PWD" "$py" "$code/pipeline/visibility.py" "$run" "$T/tracks/$(basename "$run").npz" \
+        "$gv/upstream/inputs/checkpoints/yolo/yolov8x.pt") || return 1
+    "$py" "$code/pipeline/resist.py" "$run" "$m" || return 1
+    if [[ $m == b1 ]]; then   # rerun GVHMR's network on the cached preprocess with the masked keypoints
+        find "$run/gvhmr/clip" -maxdepth 1 -type f \( -name "hmr4d_results*.pt" -o -name "*.mp4" \) -delete
+        gvhmr "$run" || return 1
+    fi
+}
+
 view() { "$py" "$code/viewer/build_viewer_data.py" "$1" "$1/view" gvhmr "$T/faces_gvhmr.npz"; }
 
 status=0
@@ -94,6 +108,7 @@ for ep in "${eps[@]}"; do
     if [[ $step == extract || $step == all ]]; then stage "$run" extract extract "$ep" || { status=1; continue; }; fi
     if [[ $step == track || $step == all ]]; then stage "$run" track track "$ep" "$run" || { status=1; continue; }; fi
     if [[ $step == track_given ]]; then stage "$run" track_given track_given "$ep" "$run" || { status=1; continue; }; fi
+    if [[ $step == resist ]]; then stage "$run" gvhmr gvhmr "$run" && stage "$run" "resist_$RESIST_MODE" resist "$run" || status=1; fi
     if [[ $step == level ]]; then stage "$run" gvhmr gvhmr "$run" && stage "$run" "level_$LEVEL_MODE" level "$run" || status=1; fi
     if [[ $step == reconstruct || $step == all ]]; then
         lv=${LEVEL_MODE:-floor}
