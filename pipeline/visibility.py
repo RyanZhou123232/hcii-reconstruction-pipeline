@@ -62,7 +62,9 @@ def main(run, track, weights):
             occluded[t] |= (x[t] >= o[0]) & (x[t] <= o[2]) & (y[t] >= o[1]) & (y[t] <= o[3])
     cap.release()
     hidden = outside | occluded | absent[:, None]
-    np.savez(run / "visibility.npz", absent=absent, kp_hidden=hidden, outside=outside, occluded=occluded)
+    with np.errstate(invalid="ignore"):   # the target's box touches an image edge (part of the body may be cut off)
+        edge = (box[:, 0] <= TOUCH_PX) | (box[:, 2] >= W - TOUCH_PX) | (box[:, 1] <= TOUCH_PX) | (box[:, 3] >= H - TOUCH_PX)
+    np.savez(run / "visibility.npz", absent=absent, kp_hidden=hidden, outside=outside, occluded=occluded, edge=edge)
     info = dict(frames=T, absent_frames=int(absent.sum()), frames_with_outside_kp=int(outside.any(1).sum()),
                 frames_with_occluded_kp=int(occluded.any(1).sum()), hidden_kp_share=round(float(hidden.mean()), 3))
     (run / "visibility.json").write_text(json.dumps(info) + "\n")
