@@ -4,13 +4,15 @@ python resist.py <run_dir> b1    before GVHMR's network: keypoints marked hidden
                                  gvhmr/clip/preprocess/vitpose.pt (the original is kept as vitpose_orig.pt), so GVHMR's
                                  own "missing keypoint" token replaces them and its temporal model fills them in from
                                  context. The caller then reruns GVHMR on the cached preprocess.
-python resist.py <run_dir> b2    after GVHMR, before world leveling: frames with no target (absent) stop following the
+python resist.py <run_dir> b2    after GVHMR, before world leveling: untrusted frames (no target detected, or fewer than
+                                 B2_MIN_VISIBLE = 0.5 of its 17 keypoints visible per visibility.py) stop following the
                                  network. Body pose and orientation hold the last trusted frame (the first one for a
                                  clip that starts absent); the pelvis keeps its last velocity, decaying with a 0.5 s time
                                  constant; when the person reappears the output blends back over 9 frames (0.3 s).
                                  The original result is kept as gvhmr/clip/hmr4d_results_raw.pt.
 """
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -49,7 +51,18 @@ def b2(run):
         shutil.copyfile(clip / "hmr4d_results.pt", raw)
     pred = torch.load(raw, map_location="cpu", weights_only=True)
     g = pred["smpl_params_global"]
-    absent = np.load(run / "visibility.npz")["absent"][:len(g["transl"])]
+    vis = np.load(run / "visibility.npz")
+    n = len(g["transl"])
+    # untrusted frames: no detection at all, or fewer than B2_MIN_VISIBLE of the 17 keypoints actually visible
+    # (T005 rerun: the first run used no-detection only, which almost never fired because a person leaving the frame
+    # is still detected as a sliver of body)
+    min_vis = float(os.environ.get("B2_MIN_VISIBLE", "0.5"))
+    absent = vis["absent"][:n] | ((1 - vis["kp_hidden"][:n].mean(1)) < min_vis)
+    for i in range(1, n - 2):                         # close 1-2 frame trusted gaps inside an untrusted stretch
+        if not absent[i] and absent[i - 1]:
+            j = i
+            while j < n and not absent[j] and j - i < 2: j += 1
+            if j < n and absent[j] and j - i <= 2: absent[i:j] = True
     if not absent.any() or absent.all():
         torch.save(pred, clip / "hmr4d_results.pt")
         return dict(variant="b2", held_frames=0, note="no absent frames" if not absent.any() else "target never present")
@@ -92,7 +105,7 @@ def b2(run):
     g2["transl"] = torch.tensor(new_t, dtype=g["transl"].dtype)
     pred["smpl_params_global"] = g2
     torch.save(pred, clip / "hmr4d_results.pt")
-    return dict(variant="b2", held_frames=int(held.sum()), absent_runs=int(np.sum(np.diff(np.r_[0, absent.astype(int)]) == 1)))
+    return dict(variant="b2", min_visible=min_vis, held_frames=int(held.sum()), untrusted_runs=int(np.sum(np.diff(np.r_[0, absent.astype(int)]) == 1)))
 
 
 if __name__ == "__main__":
