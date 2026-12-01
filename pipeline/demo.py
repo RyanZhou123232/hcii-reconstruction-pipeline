@@ -38,6 +38,11 @@ def _safe_two_view_solve(self, pts0, pts1):
 
 _two_view.TwoPairSolver.solve = _safe_two_view_solve
 
+# T006 (H-G): the official demo halves the frame (img_ds 0.5) before cropping for ViTPose and the HMR2 features, which
+# suits HD video; our ZED2 frames are only 640x360. GVHMR_IMG_DS=1.0 crops from the full-resolution frame instead.
+import os as _os
+IMG_DS = float(_os.environ.get("GVHMR_IMG_DS", "0.5"))
+
 from hmr4d.utils.geo.hmr_cam import get_bbx_xys_from_xyxy, estimate_K, convert_K_to_K4, create_camera_sensor
 from hmr4d.utils.geo_transform import compute_cam_angvel
 from hmr4d.model.gvhmr.gvhmr_pl_demo import DemoPL
@@ -139,7 +144,7 @@ def run_preprocess(cfg):
     # Get VitPose
     if not Path(paths.vitpose).exists():
         vitpose_extractor = VitPoseExtractor()
-        vitpose = vitpose_extractor.extract(video_path, bbx_xys)
+        vitpose = vitpose_extractor.extract(video_path, bbx_xys, img_ds=IMG_DS)
         torch.save(vitpose, paths.vitpose)
         del vitpose_extractor
     else:
@@ -153,7 +158,7 @@ def run_preprocess(cfg):
     # Get vit features
     if not Path(paths.vit_features).exists():
         extractor = Extractor()
-        vit_features = extractor.extract_video_features(video_path, bbx_xys)
+        vit_features = extractor.extract_video_features(video_path, bbx_xys, img_ds=IMG_DS)
         torch.save(vit_features, paths.vit_features)
         del extractor
     else:
