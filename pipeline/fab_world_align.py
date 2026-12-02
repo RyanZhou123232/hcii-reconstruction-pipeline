@@ -8,7 +8,8 @@ touched: its cameras, body and scene stay consistent with each other; only where
   scale        least squares on the camera centres when the robot travels at least MIN_TRAVEL m; otherwise 1
                (FAB's world is already metric after its joint step, and a short path cannot fix a scale)
   translation  least squares on the camera centres, given rotation and scale
-Writes <run_dir>/aligned.npz (same fields as FAB's export, in the odometry map) and align.json.
+Writes <run_dir>/aligned.npz (same fields as FAB's export, in the odometry map; the scale moves the body's path, never
+its size) and align.json.
 """
 import json
 import sys
@@ -42,8 +43,10 @@ def main(run):
     Tw = S @ Tf
     Tw[:, :3, :3] /= s                                     # cameras stay rotations
     out["T_world_cam"] = Tw
-    out["joints"] = fab["joints"] @ (s * R).T + t
-    pelvis_off = fab["joints"][:, 0] - fab["trans"]        # SMPL root joint relative to trans (shape is not rescaled)
+    J = fab["joints"]                                      # (T, J, 3); the body keeps its size: only the root path is scaled
+    root = J[:, :1] @ (s * R).T + t
+    out["joints"] = (J - J[:, :1]) @ R.T + root
+    pelvis_off = J[:, 0] - fab["trans"]                    # SMPL rest pelvis offset (constant, not rotated by the body)
     out["trans"] = out["joints"][:, 0] - pelvis_off
     pose = fab["pose"].reshape(len(fr), -1).copy()
     pose[:, :3] = (Rotation.from_matrix(R) * Rotation.from_rotvec(pose[:, :3])).as_rotvec()
